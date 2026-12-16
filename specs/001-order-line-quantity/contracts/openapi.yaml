@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Order Line Quantity API
+  version: 1.0.0
+  description: Update the quantity of a line in a draft wholesale order.
+paths:
+  /orders/{orderId}/lines/{lineId}:
+    patch:
+      summary: Change the quantity of an order line
+      operationId: updateOrderLineQuantity
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: lineId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity:
+                  type: number
+                  description: Whole number from 1 to 999, multiple of the line's packSize.
+      responses:
+        "200":
+          description: The whole updated order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: The order or the line does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "409":
+          description: The order status is not draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderNotEditableError"
+        "422":
+          description: Quantity is invalid or not a multiple of the line's packSize.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/InvalidQuantityError"
+                  - $ref: "#/components/schemas/NotPackMultipleError"
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, customer, status, lines, totalCents]
+      properties:
+        id:
+          type: string
+        customer:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, shipped]
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLine"
+        totalCents:
+          type: number
+    OrderLine:
+      type: object
+      required: [id, sku, description, packSize, unitPriceCents, quantity]
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        description:
+          type: string
+        packSize:
+          type: number
+        unitPriceCents:
+          type: number
+        quantity:
+          type: number
+    NotFoundError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [NOT_FOUND]
+    OrderNotEditableError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [ORDER_NOT_EDITABLE]
+    InvalidQuantityError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [INVALID_QUANTITY]
+    NotPackMultipleError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [NOT_PACK_MULTIPLE]
