@@ -1,2 +1,7 @@
 node_modules/
 check/.out/
+dist/
+build/
+*.log
+.env*
+.DS_Store

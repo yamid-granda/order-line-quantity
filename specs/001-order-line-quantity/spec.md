@@ -12,7 +12,7 @@
 
 ### User Story 1 - Update quantity of a draft order line (Priority: P1)
 
-A wholesale buyer preparing a draft order changes the number of units they want for one product line. The quantity must be a whole number of packs, and the order total is recalculated to reflect the new quantity.
+A wholesale buyer preparing a draft order changes the number of units they want for one product line. The quantity must be a whole number of units from 1 to 999 that is a multiple of the line's pack size, and the order total is recalculated to reflect the new quantity.
 
 **Why this priority**: This is the core capability: without a successful quantity update and recalculated total, the feature delivers no value.
 
@@ -68,7 +68,8 @@ While a save is in progress, the buyer cannot send the same change twice.
 - Quantity is a valid whole number in range but not divisible by the line's pack size: not a pack multiple (422).
 - Order exists with a non-draft status and the quantity is also invalid: the status check wins over quantity validation.
 - A rejected request must not partially update the line or total.
-- A line's pack size of 1 accepts any whole number from 1 to 999.
+- A line's pack size of 1 accepts any whole number from 1 to 999 (including boundary values 1 and 999).
+- The editor does not validate input client-side; an empty or non-numeric input is converted to a number (e.g., `0` or `NaN`) and submitted, and the API rejects it with 422 `INVALID_QUANTITY`.
 
 ## Requirements *(mandatory)*
 
@@ -80,13 +81,13 @@ While a save is in progress, the buyer cannot send the same change twice.
 - **FR-004**: The system MUST return 422 with `{ "error": "INVALID_QUANTITY" }` when `quantity` is missing, not a whole number, not a JSON number (e.g., a string like `"12"`), or outside the range 1 to 999 inclusive.
 - **FR-005**: The system MUST return 422 with `{ "error": "NOT_PACK_MULTIPLE" }` when the quantity is not a multiple of the line's `packSize`.
 - **FR-006**: The system MUST validate in the order: existence, order status, quantity validity, pack multiple, stopping at the first failure.
-- **FR-007**: On success, the system MUST return 200 with the whole updated order, with the line's new quantity and `totalCents` recalculated for the whole order.
+- **FR-007**: On success, the system MUST return 200 with the whole updated order, with the line's new quantity and `totalCents` recalculated for the whole order, and with unchanged fields (`Order.customer`, `OrderLine.sku`, `OrderLine.description`, `OrderLine.packSize`, `OrderLine.unitPriceCents`) preserved exactly.
 - **FR-008**: A rejected request MUST leave the order exactly as it was before the request.
 - **FR-009**: The `QuantityEditor` screen MUST show a number input labelled "Quantity" initialized to the line's current quantity and a "Save" button.
-- **FR-010**: Clicking Save MUST call `onSave` with the typed quantity as a number.
-- **FR-011**: While `onSave` is pending, the Save button MUST be disabled.
+- **FR-010**: Clicking Save MUST convert the input value to a number (e.g., with `Number(value)`) and call `onSave` with that number. The editor performs no client-side quantity validation and relies on the API to reject invalid quantities, including values converted from an empty or non-numeric input.
+- **FR-011**: While `onSave` is pending, the Save button MUST be disabled. Starting a save MUST clear any prior success status or error alert.
 - **FR-012**: On `{ ok: false, error }`, the screen MUST show an element with `role="alert"` containing: "Enter a whole number from 1 to 999." for `INVALID_QUANTITY`; "Quantity must be a multiple of {packSize}." for `NOT_PACK_MULTIPLE`; "This order can no longer be changed." for `ORDER_NOT_EDITABLE`; and "Something went wrong. Please try again." for any other code.
-- **FR-013**: On `{ ok: true }`, the screen MUST show "Saved" in an element with `role="status"` and no error alert.
+- **FR-013**: On `{ ok: true }`, the screen MUST show "Saved" in an element with `role="status"` and no error alert. On `{ ok: false, error }`, any prior "Saved" status MUST be removed.
 
 ### Key Entities
 

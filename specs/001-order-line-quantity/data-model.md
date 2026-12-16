@@ -27,6 +27,8 @@ Represents a product line within an order.
 | `unitPriceCents` | `number` | Price per unit in cents |
 | `quantity` | `number` | Whole number of units; after update, must be in 1–999 and a multiple of `packSize` |
 
+Read-only fields: `Order.customer`, `OrderLine.sku`, and `OrderLine.description` are returned unchanged by this feature and are verified against the shared types in T002; no update task modifies them.
+
 ### ErrorCode (shared union)
 
 `"NOT_FOUND" | "ORDER_NOT_EDITABLE" | "INVALID_QUANTITY" | "NOT_PACK_MULTIPLE"`
